@@ -2,6 +2,58 @@ const STORAGE_KEY = "disk-sweep-command-center-day7-state";
 const NOISE_NAMES = ["node_modules", "dist", "build", ".next", ".nuxt", "coverage", "__pycache__", ".cache", "target", ".gradle", "tmp", "temp"];
 const HASH_LIMIT_BYTES = 3 * 1024 * 1024;
 const HISTORY_LIMIT = 8;
+const C_DRIVE_RULES = [
+  {
+    id: "user-temp",
+    risk: "safe",
+    path: "%LOCALAPPDATA%\\Temp",
+    zhTitle: "当前用户临时目录",
+    enTitle: "Current user temp directory",
+    zhDescription: "常见的安装临时文件、解压缓存和应用临时产物。",
+    enDescription: "Common installer temp files, extracted caches, and app temporary artifacts.",
+    mode: "remove-children"
+  },
+  {
+    id: "windows-temp",
+    risk: "caution",
+    path: "%WINDIR%\\Temp",
+    zhTitle: "Windows 临时目录",
+    enTitle: "Windows temp directory",
+    zhDescription: "系统级临时目录，建议只在空闲时并关闭安装任务后清理。",
+    enDescription: "System-level temp directory. Clean it only when no installers or updates are running.",
+    mode: "remove-children"
+  },
+  {
+    id: "prefetch",
+    risk: "manual",
+    path: "%WINDIR%\\Prefetch",
+    zhTitle: "Prefetch 预读取缓存",
+    enTitle: "Prefetch cache",
+    zhDescription: "可清但收益通常有限，只建议手动确认后再启用。",
+    enDescription: "Usually low-impact cleanup. Keep it manual-only and review carefully before enabling.",
+    mode: "remove-children"
+  },
+  {
+    id: "recycle-bin",
+    risk: "safe",
+    path: "Recycle Bin",
+    zhTitle: "回收站",
+    enTitle: "Recycle Bin",
+    zhDescription: "清空回收站前，最好先确认没有待恢复文件。",
+    enDescription: "Before emptying the Recycle Bin, confirm there is nothing you still want to restore.",
+    mode: "recycle-bin"
+  },
+  {
+    id: "windows-update-cache",
+    risk: "caution",
+    path: "%WINDIR%\\SoftwareDistribution\\Download",
+    zhTitle: "Windows Update 下载缓存",
+    enTitle: "Windows Update download cache",
+    zhDescription: "适合系统更新完成后清理，不建议在更新过程中执行。",
+    enDescription: "Useful after Windows Update completes, but avoid it while updates are running.",
+    mode: "remove-children"
+  }
+];
 
 const translations = {
   zh: {
@@ -39,6 +91,32 @@ const translations = {
     planTitle: "清理计划与导出",
     copyPlan: "复制 Markdown",
     exportJson: "导出 JSON",
+    stepFour: "Step 4",
+    cDriveTitle: "C 盘严谨清理助手",
+    copyCDriveScript: "复制 PowerShell",
+    exportCDriveJson: "导出规则 JSON",
+    cDriveStatusTitle: "默认只导出 DryRun 脚本",
+    cDriveStatusText: "这个模式不会在网页里直接删文件。它只会基于严格白名单生成一个默认预演的 PowerShell 脚本，供你人工复核后再决定是否执行。",
+    cDrivePresetTitle: "白名单清理目标",
+    cDriveScriptTitle: "脚本预览",
+    cDriveConfirm: "我知道导出的脚本默认是 DryRun，只能在人工复核后手动执行。",
+    cDriveNoSelectionTitle: "先选择至少一个白名单目标",
+    cDriveNoSelectionText: "当前不会导出任何删除动作。建议从当前用户临时目录或回收站开始，避免一次覆盖过多系统区域。",
+    cDriveManualTitle: "包含手动风险项",
+    cDriveManualText: "你勾选了 Prefetch 一类低收益但更敏感的目标。请只在明确知道影响范围时再手动执行。",
+    cDriveReadyTitle: "脚本已准备好，但仍是 DryRun",
+    cDriveReadyText: "复制或导出的 PowerShell 脚本默认只预演将要处理的目标，不会直接执行删除。",
+    cDriveRiskSafe: "安全白名单",
+    cDriveRiskCaution: "谨慎",
+    cDriveRiskManual: "仅手动",
+    cDriveModeRemoveChildren: "仅清理目录内容",
+    cDriveModeRecycleBin: "清空回收站",
+    cDrivePathLabel: "目标路径",
+    cDriveModeLabel: "执行方式",
+    cDriveIncludedLabel: "加入导出脚本",
+    cDriveConfirmNeeded: "先勾选脚本确认，再复制或导出。",
+    cDriveCopied: "C 盘清理脚本已复制。",
+    cDriveExported: "C 盘清理规则 JSON 已导出。",
     planListTitle: "计划列表",
     planPreviewTitle: "计划预览",
     snapshotTitle: "历史快照",
@@ -52,6 +130,7 @@ const translations = {
     safety1: "这个工具不会自动删除文件，只会生成计划、摘要和可复制的路径清单。",
     safety2: "重复候选优先用“同名 + 同大小”，小文件会进一步做内容哈希提高可信度。",
     safety3: "噪音目录只是候选，不代表一定可以直接清理，请先人工确认。",
+    safety4: "C 盘功能只会导出严格白名单脚本，默认 DryRun，且只删除目标目录内容而不是根目录本身。",
     emptyImport: "还没有扫描结果。",
     emptyCandidates: "当前没有符合条件的候选。",
     emptyPlan: "还没有加入计划的项目。",
@@ -133,6 +212,32 @@ const translations = {
     planTitle: "Cleanup plan and export",
     copyPlan: "Copy Markdown",
     exportJson: "Export JSON",
+    stepFour: "Step 4",
+    cDriveTitle: "Strict C drive cleanup assistant",
+    copyCDriveScript: "Copy PowerShell",
+    exportCDriveJson: "Export rules JSON",
+    cDriveStatusTitle: "DryRun export only by default",
+    cDriveStatusText: "This mode never deletes files from the webpage. It only generates a strict allowlist PowerShell script in DryRun mode so you can review it first.",
+    cDrivePresetTitle: "Allowlist cleanup targets",
+    cDriveScriptTitle: "Script preview",
+    cDriveConfirm: "I understand the exported script stays in DryRun mode and should only be run manually after review.",
+    cDriveNoSelectionTitle: "Select at least one allowlist target first",
+    cDriveNoSelectionText: "No delete action will be exported right now. Start with the current user temp folder or Recycle Bin instead of sweeping broad system areas at once.",
+    cDriveManualTitle: "A manual-risk target is included",
+    cDriveManualText: "You selected a lower-value but more sensitive target like Prefetch. Keep it manual and only run it if you fully understand the impact.",
+    cDriveReadyTitle: "Script is ready, but still DryRun",
+    cDriveReadyText: "The copied or exported PowerShell script previews the selected actions first and does not delete anything until you edit it yourself.",
+    cDriveRiskSafe: "Safe allowlist",
+    cDriveRiskCaution: "Caution",
+    cDriveRiskManual: "Manual only",
+    cDriveModeRemoveChildren: "Remove children only",
+    cDriveModeRecycleBin: "Empty Recycle Bin",
+    cDrivePathLabel: "Target path",
+    cDriveModeLabel: "Execution mode",
+    cDriveIncludedLabel: "Include in export",
+    cDriveConfirmNeeded: "Tick the script confirmation first, then copy or export.",
+    cDriveCopied: "C drive cleanup script copied.",
+    cDriveExported: "C drive cleanup rules JSON exported.",
     planListTitle: "Plan list",
     planPreviewTitle: "Plan preview",
     snapshotTitle: "Saved snapshots",
@@ -146,6 +251,7 @@ const translations = {
     safety1: "This tool never deletes files automatically. It only builds a plan, summary, and copyable path list.",
     safety2: "Duplicate groups start with same name plus same size, and small files get a content hash for higher confidence.",
     safety3: "Noisy directories are suggestions, not automatic trash. Review them before acting.",
+    safety4: "The C drive feature only exports a strict allowlist script, defaults to DryRun, and removes children inside target folders instead of deleting the root folder itself.",
     emptyImport: "No scan result yet.",
     emptyCandidates: "No candidates match the current filter.",
     emptyPlan: "There are no plan items yet.",
@@ -220,6 +326,13 @@ const refs = {
   clearSession: document.querySelector("#clear-session"),
   copyPlan: document.querySelector("#copy-plan"),
   exportJson: document.querySelector("#export-json"),
+  copyCDriveScript: document.querySelector("#copy-cdrive-script"),
+  exportCDriveJson: document.querySelector("#export-cdrive-json"),
+  cDriveStatusTitle: document.querySelector("#cdrive-status-title"),
+  cDriveStatusText: document.querySelector("#cdrive-status-text"),
+  cDrivePresetList: document.querySelector("#cdrive-preset-list"),
+  cDriveConfirm: document.querySelector("#cdrive-confirm"),
+  cDriveScriptPreview: document.querySelector("#cdrive-script-preview"),
   snapshotList: document.querySelector("#snapshot-list"),
   compareSelect: document.querySelector("#compare-select"),
   comparePanel: document.querySelector("#compare-panel"),
@@ -234,7 +347,9 @@ function loadState() {
       currentScan: parsed?.currentScan || null,
       planItems: Array.isArray(parsed?.planItems) ? parsed.planItems : [],
       snapshots: Array.isArray(parsed?.snapshots) ? parsed.snapshots : [],
-      compareId: parsed?.compareId || ""
+      compareId: parsed?.compareId || "",
+      cDriveSelections: normalizeCDriveSelections(parsed?.cDriveSelections),
+      cDriveConfirmed: Boolean(parsed?.cDriveConfirmed)
     };
   } catch (_error) {
     return {
@@ -242,7 +357,9 @@ function loadState() {
       currentScan: null,
       planItems: [],
       snapshots: [],
-      compareId: ""
+      compareId: "",
+      cDriveSelections: defaultCDriveSelections(),
+      cDriveConfirmed: false
     };
   }
 }
@@ -277,6 +394,18 @@ function slugify(value) {
   return value.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "-").replace(/^-+|-+$/g, "") || "disk-sweep-plan";
 }
 
+function defaultCDriveSelections() {
+  return Object.fromEntries(C_DRIVE_RULES.map((rule) => [rule.id, rule.risk === "safe"]));
+}
+
+function normalizeCDriveSelections(value) {
+  const defaults = defaultCDriveSelections();
+  if (!value || typeof value !== "object") {
+    return defaults;
+  }
+  return Object.fromEntries(C_DRIVE_RULES.map((rule) => [rule.id, typeof value[rule.id] === "boolean" ? value[rule.id] : defaults[rule.id]]));
+}
+
 function applyTranslations() {
   document.documentElement.lang = state.language === "zh" ? "zh-CN" : "en";
   document.querySelectorAll("[data-i18n]").forEach((node) => {
@@ -292,6 +421,7 @@ function applyTranslations() {
     <li>${t("safety1")}</li>
     <li>${t("safety2")}</li>
     <li>${t("safety3")}</li>
+    <li>${t("safety4")}</li>
   `;
 }
 
@@ -751,6 +881,7 @@ function render() {
   renderMetrics();
   renderCurrentScan();
   renderPlan();
+  renderCDriveAssistant();
   renderSnapshots();
   renderCompare();
 }
@@ -775,21 +906,217 @@ function setStatus(title, text) {
   refs.statusText.textContent = text;
 }
 
-function exportJsonFile() {
-  const blob = new Blob([JSON.stringify({
-    language: state.language,
-    currentScan: state.currentScan,
-    planItems: state.planItems,
-    snapshots: state.snapshots
-  }, null, 2)], { type: "application/json;charset=utf-8" });
+function downloadBlob(filename, text, type) {
+  const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${slugify(state.currentScan?.label || "disk-sweep-plan")}.json`;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+function exportJsonFile() {
+  downloadBlob(
+    `${slugify(state.currentScan?.label || "disk-sweep-plan")}.json`,
+    JSON.stringify({
+      language: state.language,
+      currentScan: state.currentScan,
+      planItems: state.planItems,
+      snapshots: state.snapshots,
+      cDriveSelections: state.cDriveSelections,
+      cDriveConfirmed: state.cDriveConfirmed
+    }, null, 2),
+    "application/json;charset=utf-8"
+  );
+}
+
+function cDriveRiskLabel(risk) {
+  if (risk === "safe") {
+    return t("cDriveRiskSafe");
+  }
+  if (risk === "caution") {
+    return t("cDriveRiskCaution");
+  }
+  return t("cDriveRiskManual");
+}
+
+function cDriveRuleModeLabel(mode) {
+  if (mode === "remove-children") {
+    return t("cDriveModeRemoveChildren");
+  }
+  return t("cDriveModeRecycleBin");
+}
+
+function selectedCDriveRules() {
+  return C_DRIVE_RULES.filter((rule) => state.cDriveSelections[rule.id]);
+}
+
+function buildCDriveJsonExport() {
+  return {
+    generatedAt: new Date().toISOString(),
+    dryRunDefault: true,
+    allowlistMode: "strict",
+    selections: selectedCDriveRules().map((rule) => ({
+      id: rule.id,
+      risk: rule.risk,
+      path: rule.path,
+      mode: rule.mode,
+      title: state.language === "zh" ? rule.zhTitle : rule.enTitle,
+      description: state.language === "zh" ? rule.zhDescription : rule.enDescription
+    }))
+  };
+}
+
+function buildCDriveScript() {
+  const selectedRules = selectedCDriveRules();
+  const manualTargets = selectedRules.filter((rule) => rule.risk === "manual").map((rule) => rule.enTitle);
+  const targetBlock = selectedRules.length ? selectedRules.map((rule) => `  [PSCustomObject]@{
+    Id = '${rule.id}'
+    Label = '${rule.enTitle.replace(/'/g, "''")}'
+    Risk = '${rule.risk}'
+    Mode = '${rule.mode}'
+    RawPath = '${rule.path.replace(/'/g, "''")}'
+  }`).join(",\n") : "";
+
+  return `# Strict allowlist C drive cleanup assistant
+# Generated by Disk Sweep Command Center
+# Safety boundary:
+# - Only the hardcoded allowlist below can be touched
+# - $DryRun = $true means preview only
+# - remove-children clears contents inside a target folder, never the root folder itself
+${manualTargets.length ? `# Manual-review targets included: ${manualTargets.join(", ")}\n` : ""}$ErrorActionPreference = 'Stop'
+$DryRun = $true
+
+function Resolve-SafePath {
+  param([string]$RawPath)
+  return [Environment]::ExpandEnvironmentVariables($RawPath)
+}
+
+function Invoke-RemoveChildren {
+  param(
+    [string]$RawPath,
+    [string]$Label
+  )
+
+  $ResolvedPath = Resolve-SafePath $RawPath
+  if (-not (Test-Path -LiteralPath $ResolvedPath)) {
+    Write-Host "[skip] $Label -> $ResolvedPath (not found)"
+    return
+  }
+
+  $Children = Get-ChildItem -LiteralPath $ResolvedPath -Force -ErrorAction SilentlyContinue
+  if (-not $Children) {
+    Write-Host "[ok] $Label -> $ResolvedPath (already empty)"
+    return
+  }
+
+  if ($DryRun) {
+    Write-Host "[dry-run] $Label -> $ResolvedPath"
+    $Children | Select-Object FullName, Length, LastWriteTime
+    return
+  }
+
+  $Children | Remove-Item -Recurse -Force -ErrorAction Stop
+  Write-Host "[deleted] $Label -> $ResolvedPath"
+}
+
+function Invoke-RecycleBinTarget {
+  param([string]$Label)
+
+  if ($DryRun) {
+    Write-Host "[dry-run] $Label -> Clear-RecycleBin -Force"
+    return
+  }
+
+  Clear-RecycleBin -Force -ErrorAction Stop
+  Write-Host "[deleted] $Label -> Recycle Bin"
+}
+
+$Targets = @(
+${targetBlock}
+)
+
+foreach ($Target in $Targets) {
+  switch ($Target.Mode) {
+    'remove-children' {
+      Invoke-RemoveChildren -RawPath $Target.RawPath -Label $Target.Label
+    }
+    'recycle-bin' {
+      Invoke-RecycleBinTarget -Label $Target.Label
+    }
+    default {
+      Write-Warning "Unknown target mode: $($Target.Mode)"
+    }
+  }
+}
+`;
+}
+
+function renderCDriveAssistant() {
+  const selectedRules = selectedCDriveRules();
+  const includesManual = selectedRules.some((rule) => rule.risk === "manual");
+  const readyToExport = state.cDriveConfirmed && selectedRules.length > 0;
+
+  if (!selectedRules.length) {
+    refs.cDriveStatusTitle.textContent = t("cDriveNoSelectionTitle");
+    refs.cDriveStatusText.textContent = t("cDriveNoSelectionText");
+  } else if (includesManual) {
+    refs.cDriveStatusTitle.textContent = t("cDriveManualTitle");
+    refs.cDriveStatusText.textContent = t("cDriveManualText");
+  } else {
+    refs.cDriveStatusTitle.textContent = t("cDriveReadyTitle");
+    refs.cDriveStatusText.textContent = t("cDriveReadyText");
+  }
+
+  refs.cDrivePresetList.innerHTML = "";
+  C_DRIVE_RULES.forEach((rule) => {
+    const card = document.createElement("article");
+    card.className = "list-item";
+    card.innerHTML = `
+      <header>
+        <strong>${state.language === "zh" ? rule.zhTitle : rule.enTitle}</strong>
+        <span class="risk-badge ${rule.risk}">${cDriveRiskLabel(rule.risk)}</span>
+      </header>
+      <p>${state.language === "zh" ? rule.zhDescription : rule.enDescription}</p>
+      <div class="path-list">
+        <div class="path-pill">${t("cDrivePathLabel")}: ${rule.path}</div>
+        <div class="path-pill">${t("cDriveModeLabel")}: ${cDriveRuleModeLabel(rule.mode)}</div>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" data-cdrive-rule="${rule.id}" ${state.cDriveSelections[rule.id] ? "checked" : ""}>
+        <span>${t("cDriveIncludedLabel")}</span>
+      </label>
+    `;
+    refs.cDrivePresetList.appendChild(card);
+  });
+
+  refs.cDrivePresetList.querySelectorAll("[data-cdrive-rule]").forEach((input) => {
+    input.addEventListener("change", (event) => {
+      state.cDriveSelections[event.target.dataset.cdriveRule] = event.target.checked;
+      saveState();
+      renderCDriveAssistant();
+    });
+  });
+
+  refs.cDriveConfirm.checked = state.cDriveConfirmed;
+  refs.copyCDriveScript.disabled = !readyToExport;
+  refs.exportCDriveJson.disabled = !readyToExport;
+  refs.cDriveScriptPreview.textContent = buildCDriveScript();
+}
+
+function exportCDriveJsonFile() {
+  downloadBlob(
+    "c-drive-cleanup-allowlist.json",
+    JSON.stringify(buildCDriveJsonExport(), null, 2),
+    "application/json;charset=utf-8"
+  );
+}
+
+function copyCDriveScript() {
+  return navigator.clipboard.writeText(buildCDriveScript());
 }
 
 async function scanFiles(fileList, label) {
@@ -938,6 +1265,30 @@ refs.copyPlan.addEventListener("click", async () => {
 refs.exportJson.addEventListener("click", () => {
   exportJsonFile();
   setStatus(t("exported"), "");
+});
+
+refs.cDriveConfirm.addEventListener("change", (event) => {
+  state.cDriveConfirmed = event.target.checked;
+  saveState();
+  renderCDriveAssistant();
+});
+
+refs.copyCDriveScript.addEventListener("click", async () => {
+  if (!state.cDriveConfirmed || !selectedCDriveRules().length) {
+    setStatus(t("cDriveConfirmNeeded"), "");
+    return;
+  }
+  await copyCDriveScript();
+  setStatus(t("cDriveCopied"), "");
+});
+
+refs.exportCDriveJson.addEventListener("click", () => {
+  if (!state.cDriveConfirmed || !selectedCDriveRules().length) {
+    setStatus(t("cDriveConfirmNeeded"), "");
+    return;
+  }
+  exportCDriveJsonFile();
+  setStatus(t("cDriveExported"), "");
 });
 
 refs.compareSelect.addEventListener("change", (event) => {

@@ -126,7 +126,8 @@ h1 {
 .metrics-grid,
 .overview-grid,
 .candidate-columns,
-.plan-layout {
+.plan-layout,
+.cdrive-layout {
   display: grid;
   gap: 16px;
 }
@@ -248,7 +249,8 @@ h1 {
 
 .overview-grid,
 .candidate-columns,
-.plan-layout {
+.plan-layout,
+.cdrive-layout {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -393,6 +395,49 @@ textarea {
   padding-left: 18px;
   color: var(--muted);
   line-height: 1.75;
+}
+
+.check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.check-row input {
+  width: auto;
+  margin-top: 3px;
+}
+
+.risk-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.risk-badge.safe {
+  background: rgba(103, 240, 207, 0.14);
+  color: #c9fff2;
+}
+
+.risk-badge.caution {
+  background: rgba(255, 171, 117, 0.14);
+  color: #ffd8bf;
+}
+
+.risk-badge.manual {
+  background: rgba(255, 140, 153, 0.14);
+  color: #ffd5db;
+}
+
+.cdrive-banner {
+  margin-bottom: 18px;
 }
 
 .empty {

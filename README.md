@@ -25,8 +25,9 @@
 
 ### 真实实现与 fallback
 
-- 今天真实实现的是：本地文件夹导入、容量统计、扩展名和目录热区分析、大文件列表、噪音目录候选、重复候选分组、计划队列、Markdown/JSON 导出、历史快照对比
-- 当前不会自动删除文件，也不会直接执行系统清理命令；这是刻意保留的安全边界，不是缺失能力
+- 今天真实实现的是：本地文件夹导入、容量统计、扩展名和目录热区分析、大文件列表、噪音目录候选、重复候选分组、计划队列、Markdown/JSON 导出、历史快照对比，以及一个严格白名单的 C 盘清理助手
+- 当前不会在网页里自动删除文件，也不会直接执行系统清理命令；这是刻意保留的安全边界，不是缺失能力
+- C 盘助手只会导出白名单 PowerShell 脚本，默认 `DryRun = $true`，并且对目录类目标只清理“目录内容”而不是删除目录根本身
 - 小文件重复候选支持进一步做浏览器内哈希确认；更大的文件仍以“同名 + 同大小”作为高可信候选信号
 
 ### 预览
@@ -44,6 +45,7 @@
 - 将重复候选、噪音目录和大文件加入统一的清理计划
 - 保存历史快照，对比当前扫描和过去版本的变化
 - 导出 Markdown 和 JSON 格式的清理计划
+- 提供 C 盘严谨清理助手，只针对严格白名单目标生成默认预演的 PowerShell 脚本和规则 JSON
 - 产品内置可见的中英文切换按钮
 
 ### 使用方式
@@ -53,6 +55,7 @@
 3. 到候选审查区筛选重复候选、噪音目录或大文件。
 4. 把确认值得处理的项目加入计划队列。
 5. 在计划区复制 Markdown 或导出 JSON，作为你的清理清单。
+6. 如果需要清理 C 盘，到 Step 4 勾选白名单目标，确认 DryRun 提示后再复制 PowerShell 或导出规则 JSON。
 
 ### 本地运行
 
@@ -87,8 +90,9 @@ The shared need is clear: people do not want a black box that deletes blindly. T
 
 ### What Really Works Today
 
-- The shipped build really supports local folder import, size analysis, extension and folder heat zones, large-file review, noisy directory candidates, duplicate grouping, cleanup planning, snapshot compare, and Markdown/JSON export
-- The app does not delete files automatically and does not run system cleanup commands; that is an intentional safety boundary, not a fake missing feature
+- The shipped build really supports local folder import, size analysis, extension and folder heat zones, large-file review, noisy directory candidates, duplicate grouping, cleanup planning, snapshot compare, Markdown/JSON export, and a strict allowlist C drive cleanup assistant
+- The app does not delete files automatically in the webpage and does not run system cleanup commands directly; that is an intentional safety boundary, not a fake missing feature
+- The C drive assistant only exports an allowlist PowerShell script with `DryRun = $true` by default, and folder targets remove children inside the folder instead of deleting the root folder itself
 - Smaller duplicate candidates can be verified with an in-browser hash; larger files still use same-name plus same-size as a strong candidate signal
 
 ### Preview
@@ -106,6 +110,7 @@ The shared need is clear: people do not want a black box that deletes blindly. T
 - Add duplicate groups, noisy directories, and large files into one cleanup plan
 - Save snapshots and compare the current scan against previous scans
 - Export the cleanup plan as Markdown or JSON
+- Offer a strict C drive cleanup assistant that exports a DryRun PowerShell script and rules JSON for allowlisted targets only
 - Includes a visible Chinese and English language toggle in the product UI
 
 ### How To Use
@@ -115,6 +120,7 @@ The shared need is clear: people do not want a black box that deletes blindly. T
 3. Filter duplicate candidates, noisy directories, or large files in the candidate review area.
 4. Add the items you want to investigate into the plan queue.
 5. Copy the Markdown plan or export JSON as your cleanup checklist.
+6. If you want cautious C drive cleanup help, move to Step 4, choose allowlist targets, confirm the DryRun notice, then copy the PowerShell script or export the rules JSON.
 
 ### Run Locally
 
