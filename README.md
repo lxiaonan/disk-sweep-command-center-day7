@@ -36,6 +36,10 @@
 
 ![演示 GIF](./docs/demo.gif)
 
+### 小白使用文档
+
+- [详细小白使用文档（中英双语）](./docs/BEGINNER-GUIDE.md)
+
 ### 功能
 
 - 导入本地文件夹并在浏览器中完成分析
@@ -100,6 +104,10 @@ The shared need is clear: people do not want a black box that deletes blindly. T
 ![Project screenshot](./docs/screenshot.png)
 
 ![Demo GIF](./docs/demo.gif)
+
+### Beginner Guide
+
+- [Detailed beginner guide in Chinese and English](./docs/BEGINNER-GUIDE.md)
 
 ### Features
 
