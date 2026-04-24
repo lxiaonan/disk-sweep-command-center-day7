@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>磁盘清理指挥台 | Disk Sweep Command Center</title>
+  <meta name="description" content="一个本地优先的双语文件空间分析与清理计划工作台，可导入文件夹、发现大文件与重复候选、生成安全清理计划。">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+  <div class="app-shell">
+    <header class="hero card">
+      <div class="hero-copy">
+        <p class="eyebrow" data-i18n="eyebrow">先看清，再清理</p>
+        <h1 data-i18n="title">磁盘清理指挥台</h1>
+        <p class="subtitle" data-i18n="subtitle">导入本地文件夹，快速看清空间占用、重复候选和高风险噪音目录，再生成一个可审阅的清理计划。</p>
+        <div class="hero-chips">
+          <span class="chip" data-i18n="chipImport">本地文件夹导入</span>
+          <span class="chip" data-i18n="chipDuplicates">重复候选分组</span>
+          <span class="chip" data-i18n="chipPlan">安全计划导出</span>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <label class="button accent upload-button" for="folder-input" data-i18n="chooseFolder">选择文件夹</label>
+        <input id="folder-input" type="file" webkitdirectory directory multiple hidden>
+        <button id="load-demo" type="button" class="button ghost" data-i18n="loadDemo">加载示例</button>
+        <button id="lang-toggle" type="button" class="button ghost">EN</button>
+      </div>
+    </header>
+
+    <section class="metrics-grid">
+      <article class="metric card">
+        <span class="metric-label" data-i18n="metricFiles">文件数</span>
+        <strong id="metric-files">0</strong>
+        <small id="metric-files-hint" data-i18n="metricFilesHint">等待导入</small>
+      </article>
+      <article class="metric card">
+        <span class="metric-label" data-i18n="metricSize">总容量</span>
+        <strong id="metric-size">0 B</strong>
+        <small id="metric-size-hint" data-i18n="metricSizeHint">只在浏览器本地分析</small>
+      </article>
+      <article class="metric card">
+        <span class="metric-label" data-i18n="metricDuplicates">重复候选</span>
+        <strong id="metric-duplicates">0</strong>
+        <small id="metric-duplicates-hint" data-i18n="metricDuplicatesHint">同名同大小优先分组</small>
+      </article>
+      <article class="metric card">
+        <span class="metric-label" data-i18n="metricPlan">计划项目</span>
+        <strong id="metric-plan">0</strong>
+        <small id="metric-plan-hint" data-i18n="metricPlanHint">可导出 Markdown / JSON</small>
+      </article>
+    </section>
+
+    <main class="workspace">
+      <section class="main-column">
+        <article class="card section-card">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker" data-i18n="stepOne">Step 1</p>
+              <h2 data-i18n="scanTitle">导入与扫描</h2>
+            </div>
+            <div class="inline-actions">
+              <button id="save-snapshot" type="button" class="button ghost" data-i18n="saveSnapshot">保存快照</button>
+              <button id="clear-session" type="button" class="button ghost danger" data-i18n="clearSession">清空当前</button>
+            </div>
+          </div>
+
+          <div class="status-banner">
+            <strong id="scan-status-title" data-i18n="statusIdleTitle">还没有开始扫描</strong>
+            <p id="scan-status-text" data-i18n="statusIdleText">选择一个本地文件夹后，应用会在浏览器里分析大小、扩展名、噪音目录和重复候选。</p>
+          </div>
+
+          <div class="overview-grid">
+            <section class="sub-card">
+              <h3 data-i18n="typeBreakdown">扩展名分布</h3>
+              <div id="type-bars" class="bar-list"></div>
+            </section>
+            <section class="sub-card">
+              <h3 data-i18n="folderBreakdown">目录热区</h3>
+              <div id="folder-bars" class="bar-list"></div>
+            </section>
+          </div>
+
+          <div class="overview-grid">
+            <section class="sub-card">
+              <h3 data-i18n="largeFilesTitle">大文件列表</h3>
+              <div id="large-files" class="scroll-list"></div>
+            </section>
+            <section class="sub-card">
+              <h3 data-i18n="noiseTitle">噪音目录</h3>
+              <div id="noise-folders" class="scroll-list"></div>
+            </section>
+          </div>
+        </article>
+
+        <article class="card section-card">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker" data-i18n="stepTwo">Step 2</p>
+              <h2 data-i18n="candidateTitle">候选审查</h2>
+            </div>
+            <div class="inline-actions">
+              <input id="candidate-search" type="search" class="compact-input" data-placeholder-zh="搜索文件名或路径" data-placeholder-en="Search filename or path">
+              <select id="candidate-filter">
+                <option value="all">All</option>
+                <option value="duplicates">Duplicates</option>
+                <option value="noise">Noise</option>
+                <option value="large">Large</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="candidate-columns">
+            <section class="sub-card">
+              <h3 data-i18n="duplicateGroups">重复候选组</h3>
+              <div id="duplicate-groups" class="scroll-list"></div>
+            </section>
+            <section class="sub-card">
+              <h3 data-i18n="reviewQueue">计划候选队列</h3>
+              <div id="review-queue" class="scroll-list"></div>
+            </section>
+          </div>
+        </article>
+
+        <article class="card section-card">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker" data-i18n="stepThree">Step 3</p>
+              <h2 data-i18n="planTitle">清理计划与导出</h2>
+            </div>
+            <div class="inline-actions">
+              <button id="copy-plan" type="button" class="button ghost" data-i18n="copyPlan">复制 Markdown</button>
+              <button id="export-json" type="button" class="button ghost" data-i18n="exportJson">导出 JSON</button>
+            </div>
+          </div>
+
+          <div class="plan-layout">
+            <section class="sub-card">
+              <h3 data-i18n="planListTitle">计划列表</h3>
+              <div id="plan-list" class="scroll-list"></div>
+            </section>
+            <section class="sub-card">
+              <h3 data-i18n="planPreviewTitle">计划预览</h3>
+              <pre id="plan-preview" class="preview-block"></pre>
+            </section>
+          </div>
+        </article>
+      </section>
+
+      <aside class="side-column">
+        <section class="card section-card">
+          <h2 data-i18n="snapshotTitle">历史快照</h2>
+          <div id="snapshot-list" class="scroll-list bounded"></div>
+        </section>
+
+        <section class="card section-card">
+          <div class="section-head compact">
+            <div>
+              <h2 data-i18n="compareTitle">快照对比</h2>
+            </div>
+            <select id="compare-select">
+              <option value="">-</option>
+            </select>
+          </div>
+          <div id="compare-panel" class="compare-panel"></div>
+        </section>
+
+        <section class="card section-card">
+          <h2 data-i18n="safetyTitle">安全说明</h2>
+          <ul id="safety-list" class="bullet-list"></ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

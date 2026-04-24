@@ -1,0 +1,28 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1080
+  },
+  "initialWaitMs": 700,
+  "steps": [
+    {
+      "fill": {
+        "selector": "#candidate-search",
+        "value": "proposal"
+      },
+      "waitMs": 700
+    },
+    {
+      "click": {
+        "selector": "#duplicate-groups .list-item .accent-mini"
+      },
+      "waitMs": 700
+    },
+    {
+      "click": {
+        "selector": "#save-snapshot"
+      },
+      "waitMs": 700
+    }
+  ]
+}
