@@ -23,6 +23,12 @@
         "selector": "#save-snapshot"
       },
       "waitMs": 700
+    },
+    {
+      "click": {
+        "selector": "#copy-cdrive-scan-command"
+      },
+      "waitMs": 700
     }
   ]
 }

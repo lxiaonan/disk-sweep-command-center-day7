@@ -155,6 +155,7 @@
               <h2 data-i18n="cDriveTitle">C 盘严谨清理助手</h2>
             </div>
             <div class="inline-actions">
+              <button id="copy-cdrive-scan-command" type="button" class="button ghost" data-i18n="copyCDriveScanCommand">复制扫描命令</button>
               <button id="copy-cdrive-script" type="button" class="button ghost" data-i18n="copyCDriveScript">复制 PowerShell</button>
               <button id="export-cdrive-json" type="button" class="button ghost" data-i18n="exportCDriveJson">导出规则 JSON</button>
             </div>
@@ -166,6 +167,20 @@
           </div>
 
           <div class="cdrive-layout">
+            <section class="sub-card cdrive-report-card">
+              <div class="section-head compact">
+                <div>
+                  <h3 data-i18n="cDriveReportTitle">C 盘扫描报告</h3>
+                  <p data-i18n="cDriveReportHelp">先运行本地扫描脚本，再导入 JSON 报告查看从大到小排序、目录说明和删除风险。</p>
+                </div>
+                <label class="button ghost file-button">
+                  <input id="cdrive-report-input" type="file" accept="application/json,.json">
+                  <span data-i18n="importCDriveReport">导入扫描 JSON</span>
+                </label>
+              </div>
+              <div id="cdrive-report-summary" class="mini-metrics"></div>
+              <div id="cdrive-report-list" class="cdrive-report-list"></div>
+            </section>
             <section class="sub-card">
               <h3 data-i18n="cDrivePresetTitle">白名单清理目标</h3>
               <div id="cdrive-preset-list" class="scroll-list"></div>

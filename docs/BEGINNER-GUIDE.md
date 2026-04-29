@@ -58,6 +58,7 @@
 - 它只允许白名单目标
 - 默认导出的 PowerShell 是 `DryRun = $true`
 - 对目录类目标只清理目录内容，不删根目录本身
+- 现在还可以导入本地扫描插件生成的 C 盘报告，看清最大目录、大文件、风险说明和可清理估算
 
 第一次建议只考虑这两个相对安全的目标：
 
@@ -76,6 +77,29 @@
 6. 勾选确认框，复制脚本。
 7. 先看脚本内容，确认仍然是 `DryRun = $true`。
 8. 真的理解之后，才考虑在 PowerShell 里手动执行预演。
+
+### 如何使用 C 盘扫描插件
+
+1. 在项目目录打开 PowerShell。
+2. 运行下面的命令：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\windows-c-drive-cleaner.ps1 -Mode Scan -OutputPath .\c-drive-cleanup-report.json
+```
+
+3. 等待扫描完成。C 盘比较大时可能需要几分钟。
+4. 回到网页 Step 4。
+5. 点击“导入扫描 JSON”。
+6. 选择刚生成的 `c-drive-cleanup-report.json`。
+7. 先看“白名单可清理估算”，这部分通常最适合先处理。
+8. 再看“最大目录”和“大文件”，它们主要用于定位问题，不代表可以直接删。
+
+### 风险等级怎么理解
+
+- 低风险：通常是临时文件、缩略图缓存、回收站这类可重建或已经被移入回收站的内容。
+- 中风险：可能能清，但要看时机和用途，例如 Windows Update 缓存、CrashDumps、个人下载目录。
+- 高风险：系统目录、应用安装目录、用户资料根目录，通常不应该手动删除。
+- 禁止删除：休眠文件、虚拟内存、启动相关文件，只能通过系统设置处理。
 
 ### 新手最常见的误区
 
@@ -167,6 +191,7 @@ Read this part carefully:
 - it only supports allowlisted targets
 - the exported PowerShell stays at `DryRun = $true` by default
 - folder targets remove children inside the folder, not the root folder itself
+- you can now import a JSON report from the local C drive scanner plugin to see largest folders, large files, risk notes, and cleanup estimates
 
 For a first try, the safest targets are usually:
 
@@ -185,6 +210,29 @@ For a first try, the safest targets are usually:
 6. Tick the confirmation box and copy the script.
 7. Read the script and confirm it still says `DryRun = $true`.
 8. Only after understanding it should you consider running the preview manually in PowerShell.
+
+### How To Use The C Drive Scanner Plugin
+
+1. Open PowerShell in the project folder.
+2. Run this command:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\windows-c-drive-cleaner.ps1 -Mode Scan -OutputPath .\c-drive-cleanup-report.json
+```
+
+3. Wait for the scan to finish. A large C drive can take several minutes.
+4. Go back to Step 4 in the webpage.
+5. Click `Import scan JSON`.
+6. Select the generated `c-drive-cleanup-report.json`.
+7. Start with the allowlist cleanup estimates.
+8. Treat largest folders and large files as investigation leads, not automatic delete targets.
+
+### Understanding Risk Levels
+
+- Low risk: usually temp files, thumbnail cache, or Recycle Bin storage.
+- Medium risk: potentially cleanable, but timing and context matter, such as Windows Update cache, crash dumps, or personal downloads.
+- High risk: system folders, app installation folders, and user profile roots. Do not delete manually.
+- Critical: hibernation, pagefile, swapfile, and boot-related files. Use Windows settings, not manual deletion.
 
 ### Common Beginner Mistakes
 

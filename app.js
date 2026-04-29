@@ -93,10 +93,27 @@ const translations = {
     exportJson: "导出 JSON",
     stepFour: "Step 4",
     cDriveTitle: "C 盘严谨清理助手",
+    copyCDriveScanCommand: "复制扫描命令",
     copyCDriveScript: "复制 PowerShell",
     exportCDriveJson: "导出规则 JSON",
     cDriveStatusTitle: "默认只导出 DryRun 脚本",
     cDriveStatusText: "这个模式不会在网页里直接删文件。它只会基于严格白名单生成一个默认预演的 PowerShell 脚本，供你人工复核后再决定是否执行。",
+    cDriveReportTitle: "C 盘扫描报告",
+    cDriveReportHelp: "先运行本地扫描脚本，再导入 JSON 报告查看从大到小排序、目录说明和删除风险。",
+    importCDriveReport: "导入扫描 JSON",
+    cDriveReportEmpty: "还没有导入扫描报告。复制扫描命令，在项目目录运行后导入生成的 JSON。",
+    cDriveReportImported: "C 盘扫描报告已导入。",
+    cDriveScanCommandCopied: "扫描命令已复制。",
+    cDriveTopFolders: "最大目录",
+    cDriveLargeFiles: "大文件",
+    cDriveCleanupEstimates: "白名单可清理估算",
+    cDriveTotalMeasured: "已统计容量",
+    cDriveDenied: "权限跳过",
+    cDriveGeneratedAt: "生成时间",
+    cDriveRiskLow: "低风险",
+    cDriveRiskMedium: "中风险",
+    cDriveRiskHigh: "高风险",
+    cDriveRiskCritical: "禁止删除",
     cDrivePresetTitle: "白名单清理目标",
     cDriveScriptTitle: "脚本预览",
     cDriveConfirm: "我知道导出的脚本默认是 DryRun，只能在人工复核后手动执行。",
@@ -214,10 +231,27 @@ const translations = {
     exportJson: "Export JSON",
     stepFour: "Step 4",
     cDriveTitle: "Strict C drive cleanup assistant",
+    copyCDriveScanCommand: "Copy scan command",
     copyCDriveScript: "Copy PowerShell",
     exportCDriveJson: "Export rules JSON",
     cDriveStatusTitle: "DryRun export only by default",
     cDriveStatusText: "This mode never deletes files from the webpage. It only generates a strict allowlist PowerShell script in DryRun mode so you can review it first.",
+    cDriveReportTitle: "C drive scan report",
+    cDriveReportHelp: "Run the local scanner first, then import its JSON report to see largest items, explanations, and delete risk.",
+    importCDriveReport: "Import scan JSON",
+    cDriveReportEmpty: "No scan report imported yet. Copy the scan command, run it in this project folder, then import the generated JSON.",
+    cDriveReportImported: "C drive scan report imported.",
+    cDriveScanCommandCopied: "Scan command copied.",
+    cDriveTopFolders: "Largest folders",
+    cDriveLargeFiles: "Large files",
+    cDriveCleanupEstimates: "Allowlist cleanup estimates",
+    cDriveTotalMeasured: "Measured size",
+    cDriveDenied: "Access skipped",
+    cDriveGeneratedAt: "Generated",
+    cDriveRiskLow: "Low risk",
+    cDriveRiskMedium: "Medium risk",
+    cDriveRiskHigh: "High risk",
+    cDriveRiskCritical: "Do not delete",
     cDrivePresetTitle: "Allowlist cleanup targets",
     cDriveScriptTitle: "Script preview",
     cDriveConfirm: "I understand the exported script stays in DryRun mode and should only be run manually after review.",
@@ -326,10 +360,14 @@ const refs = {
   clearSession: document.querySelector("#clear-session"),
   copyPlan: document.querySelector("#copy-plan"),
   exportJson: document.querySelector("#export-json"),
+  copyCDriveScanCommand: document.querySelector("#copy-cdrive-scan-command"),
   copyCDriveScript: document.querySelector("#copy-cdrive-script"),
   exportCDriveJson: document.querySelector("#export-cdrive-json"),
   cDriveStatusTitle: document.querySelector("#cdrive-status-title"),
   cDriveStatusText: document.querySelector("#cdrive-status-text"),
+  cDriveReportInput: document.querySelector("#cdrive-report-input"),
+  cDriveReportSummary: document.querySelector("#cdrive-report-summary"),
+  cDriveReportList: document.querySelector("#cdrive-report-list"),
   cDrivePresetList: document.querySelector("#cdrive-preset-list"),
   cDriveConfirm: document.querySelector("#cdrive-confirm"),
   cDriveScriptPreview: document.querySelector("#cdrive-script-preview"),
@@ -348,6 +386,7 @@ function loadState() {
       planItems: Array.isArray(parsed?.planItems) ? parsed.planItems : [],
       snapshots: Array.isArray(parsed?.snapshots) ? parsed.snapshots : [],
       compareId: parsed?.compareId || "",
+      cDriveReport: normalizeCDriveReport(parsed?.cDriveReport) || null,
       cDriveSelections: normalizeCDriveSelections(parsed?.cDriveSelections),
       cDriveConfirmed: Boolean(parsed?.cDriveConfirmed)
     };
@@ -358,6 +397,7 @@ function loadState() {
       planItems: [],
       snapshots: [],
       compareId: "",
+      cDriveReport: null,
       cDriveSelections: defaultCDriveSelections(),
       cDriveConfirmed: false
     };
@@ -943,6 +983,29 @@ function cDriveRiskLabel(risk) {
   return t("cDriveRiskManual");
 }
 
+function cDriveReportRiskLabel(risk) {
+  if (risk === "low") {
+    return t("cDriveRiskLow");
+  }
+  if (risk === "medium") {
+    return t("cDriveRiskMedium");
+  }
+  if (risk === "critical") {
+    return t("cDriveRiskCritical");
+  }
+  return t("cDriveRiskHigh");
+}
+
+function cDriveReportBadgeClass(risk) {
+  if (risk === "low") {
+    return "safe";
+  }
+  if (risk === "medium") {
+    return "caution";
+  }
+  return "manual";
+}
+
 function cDriveRuleModeLabel(mode) {
   if (mode === "remove-children") {
     return t("cDriveModeRemoveChildren");
@@ -952,6 +1015,10 @@ function cDriveRuleModeLabel(mode) {
 
 function selectedCDriveRules() {
   return C_DRIVE_RULES.filter((rule) => state.cDriveSelections[rule.id]);
+}
+
+function buildCDriveScanCommand() {
+  return "powershell -ExecutionPolicy Bypass -File .\\tools\\windows-c-drive-cleaner.ps1 -Mode Scan -OutputPath .\\c-drive-cleanup-report.json";
 }
 
 function buildCDriveJsonExport() {
@@ -1105,6 +1172,69 @@ function renderCDriveAssistant() {
   refs.copyCDriveScript.disabled = !readyToExport;
   refs.exportCDriveJson.disabled = !readyToExport;
   refs.cDriveScriptPreview.textContent = buildCDriveScript();
+  renderCDriveReport();
+}
+
+function renderCDriveReport() {
+  const report = state.cDriveReport;
+  if (!report) {
+    refs.cDriveReportSummary.innerHTML = "";
+    refs.cDriveReportList.innerHTML = `<p class="empty">${t("cDriveReportEmpty")}</p>`;
+    return;
+  }
+
+  const summary = report.summary || {};
+  refs.cDriveReportSummary.innerHTML = [
+    miniMetric(t("cDriveTotalMeasured"), bytesToSize(summary.measuredBytes || 0)),
+    miniMetric(t("cDriveTopFolders"), numberFormat((report.topFolders || []).length)),
+    miniMetric(t("cDriveLargeFiles"), numberFormat((report.largeFiles || []).length)),
+    miniMetric(t("cDriveDenied"), numberFormat(summary.accessDeniedCount || 0))
+  ].join("");
+
+  refs.cDriveReportList.innerHTML = `
+    ${renderCDriveReportGroup(t("cDriveCleanupEstimates"), report.cleanupTargets || [])}
+    ${renderCDriveReportGroup(t("cDriveTopFolders"), report.topFolders || [])}
+    ${renderCDriveReportGroup(t("cDriveLargeFiles"), report.largeFiles || [])}
+  `;
+}
+
+function miniMetric(label, value) {
+  return `<article class="mini-metric"><span>${label}</span><strong>${value}</strong></article>`;
+}
+
+function renderCDriveReportGroup(title, rows) {
+  const limitedRows = rows.slice(0, 24);
+  const body = limitedRows.length
+    ? limitedRows.map((row) => `
+      <article class="cdrive-report-row">
+        <div>
+          <strong title="${escapeHtml(row.path || row.name || "")}">${escapeHtml(row.name || basename(row.path) || row.id || "-")}</strong>
+          <code title="${escapeHtml(row.path || "")}">${escapeHtml(row.path || "")}</code>
+          <p>${escapeHtml(row.description || row.recommendation || "")}</p>
+          ${row.recommendation ? `<p>${escapeHtml(row.recommendation)}</p>` : ""}
+        </div>
+        <div>
+          <span class="risk-badge ${cDriveReportBadgeClass(row.risk)}">${cDriveReportRiskLabel(row.risk)}</span>
+          <strong>${bytesToSize(row.sizeBytes || 0)}</strong>
+        </div>
+      </article>
+    `).join("")
+    : `<p class="empty">${t("emptyCandidates")}</p>`;
+  return `<section class="cdrive-report-group"><h4>${title}</h4>${body}</section>`;
+}
+
+function basename(path) {
+  return String(path || "").split(/[\\/]/).filter(Boolean).pop() || path;
+}
+
+function escapeHtml(value) {
+  return String(value || "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#039;"
+  }[char]));
 }
 
 function exportCDriveJsonFile() {
@@ -1117,6 +1247,52 @@ function exportCDriveJsonFile() {
 
 function copyCDriveScript() {
   return navigator.clipboard.writeText(buildCDriveScript());
+}
+
+async function importCDriveReport(file) {
+  const text = await file.text();
+  const report = normalizeCDriveReport(JSON.parse(text));
+  if (!report || report.schema !== "disk-sweep-command-center.c-drive-report.v1") {
+    throw new Error("Unsupported C drive report schema");
+  }
+  state.cDriveReport = report;
+  saveState();
+  renderCDriveAssistant();
+  setStatus(t("cDriveReportImported"), `${t("cDriveGeneratedAt")}: ${new Date(report.generatedAt).toLocaleString()}`);
+}
+
+function normalizeCDriveReport(report) {
+  if (!report || typeof report !== "object") {
+    return null;
+  }
+  const rows = (value) => (Array.isArray(value) ? value : []).map((row) => ({
+    id: row.id || row.Id || "",
+    name: row.name || row.Name || "",
+    path: row.path || row.Path || "",
+    sizeBytes: Number(row.sizeBytes ?? row.SizeBytes ?? 0),
+    fileCount: Number(row.fileCount ?? row.FileCount ?? 0),
+    accessDeniedCount: Number(row.accessDeniedCount ?? row.AccessDeniedCount ?? 0),
+    risk: row.risk || row.Risk || "medium",
+    mode: row.mode || row.Mode || "",
+    description: row.description || row.Description || "",
+    recommendation: row.recommendation || row.Recommendation || "",
+    lastWriteTime: row.lastWriteTime || row.LastWriteTime || ""
+  }));
+  const summary = report.summary || report.Summary || {};
+  return {
+    schema: report.schema || report.Schema,
+    generatedAt: report.generatedAt || report.GeneratedAt,
+    computerName: report.computerName || report.ComputerName,
+    userName: report.userName || report.UserName,
+    root: report.root || report.Root,
+    summary: {
+      measuredBytes: Number(summary.measuredBytes ?? summary.MeasuredBytes ?? 0),
+      accessDeniedCount: Number(summary.accessDeniedCount ?? summary.AccessDeniedCount ?? 0)
+    },
+    cleanupTargets: rows(report.cleanupTargets || report.CleanupTargets),
+    topFolders: rows(report.topFolders || report.TopFolders),
+    largeFiles: rows(report.largeFiles || report.LargeFiles)
+  };
 }
 
 async function scanFiles(fileList, label) {
@@ -1271,6 +1447,25 @@ refs.cDriveConfirm.addEventListener("change", (event) => {
   state.cDriveConfirmed = event.target.checked;
   saveState();
   renderCDriveAssistant();
+});
+
+refs.copyCDriveScanCommand.addEventListener("click", async () => {
+  await navigator.clipboard.writeText(buildCDriveScanCommand());
+  setStatus(t("cDriveScanCommandCopied"), "");
+});
+
+refs.cDriveReportInput.addEventListener("change", async (event) => {
+  const [file] = Array.from(event.target.files || []);
+  if (!file) {
+    return;
+  }
+  try {
+    await importCDriveReport(file);
+  } catch (error) {
+    setStatus("JSON import failed", error.message);
+  } finally {
+    event.target.value = "";
+  }
 });
 
 refs.copyCDriveScript.addEventListener("click", async () => {

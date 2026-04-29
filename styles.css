@@ -254,6 +254,36 @@ h1 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.cdrive-report-card {
+  grid-column: 1 / -1;
+}
+
+.mini-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mini-metric {
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mini-metric span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.mini-metric strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 20px;
+}
+
 .sub-card {
   padding: 18px;
 }
@@ -290,9 +320,60 @@ textarea {
 .scroll-list,
 .compare-panel,
 .bounded,
-.preview-block {
+.preview-block,
+.cdrive-report-list {
   max-height: 420px;
   overflow: auto;
+}
+
+.cdrive-report-list {
+  display: grid;
+  gap: 12px;
+  padding-right: 4px;
+}
+
+.cdrive-report-group {
+  display: grid;
+  gap: 10px;
+}
+
+.cdrive-report-group h4 {
+  margin: 0;
+  color: var(--text);
+}
+
+.cdrive-report-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.cdrive-report-row strong,
+.cdrive-report-row code {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cdrive-report-row code {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cdrive-report-row p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.file-button input {
+  display: none;
 }
 
 .bar-item,
@@ -456,6 +537,10 @@ textarea {
   .metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .mini-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {
@@ -465,9 +550,11 @@ textarea {
 
   .hero,
   .metrics-grid,
+  .mini-metrics,
   .overview-grid,
   .candidate-columns,
-  .plan-layout {
+  .plan-layout,
+  .cdrive-layout {
     grid-template-columns: 1fr;
   }
 
